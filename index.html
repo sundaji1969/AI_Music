@@ -1,0 +1,1118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Music Studio — Drums · Bass · Piano · Guitar · Flute</title>
+<style>
+:root{
+  --bg:#0e1016;--panel:#161922;--panel2:#1d2130;--cell:#222738;--cell2:#2a3044;--line:#2a2f40;
+  --text:#e8eaf1;--muted:#8d93a8;--accent:#8b6cff;--accent2:#c86cff;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 system-ui,"Segoe UI",Roboto,sans-serif}
+button,select,input{font:inherit;color:inherit}
+.btn,button{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 12px;cursor:pointer;transition:.15s}
+button:hover{border-color:#454c66;background:#252a3b}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600;min-width:96px}
+.btn.primary:hover{filter:brightness(1.1)}
+.btn.recording,#recArm.armed{background:#e03131;border-color:#e03131;color:#fff;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{opacity:.7}}
+select,input[type=number]{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+input[type=number]{width:64px}
+input[type=range]{accent-color:var(--c,var(--accent))}
+label{color:var(--muted);display:inline-flex;align-items:center;gap:6px}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0;font-weight:600}
+.hint{color:var(--muted);font-size:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+
+header{display:flex;align-items:center;gap:18px;padding:14px 20px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto}
+.logo{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;font-size:20px;
+  background:linear-gradient(135deg,var(--accent),var(--accent2))}
+h1{font-size:18px;margin:0;font-weight:700}
+.sub{color:var(--muted);font-size:12px}
+.transport{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#viz{background:#0a0c11;border:1px solid var(--line);border-radius:10px;width:280px;height:54px}
+
+.wrap{padding:16px 20px;display:flex;flex-direction:column;gap:16px;max-width:1600px;margin:0 auto}
+.aibar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+  background:linear-gradient(90deg,rgba(139,108,255,.16),rgba(200,108,255,.06));border-color:#3b3466}
+.badge{font-weight:700;background:linear-gradient(90deg,#b9a6ff,#f0a6ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.ai-btn{background:linear-gradient(90deg,var(--accent),var(--accent2));border:none;color:#fff;font-weight:600}
+.ai-btn:hover{filter:brightness(1.1)}
+.chords{font-weight:600;letter-spacing:.02em}
+.chords span{display:inline-block;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:2px 8px;margin:0 2px}
+#downloads{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+#downloads a{color:#fff;background:#2b8a3e;padding:6px 10px;border-radius:8px;text-decoration:none;font-size:13px}
+
+main{display:grid;grid-template-columns:minmax(0,1fr) 500px;gap:16px}
+@media (max-width:1250px){main{grid-template-columns:1fr}}
+
+/* MP3 mixer */
+#mixCard.drag{outline:2px dashed var(--accent);outline-offset:-4px}
+label.btn{color:var(--text);cursor:pointer}
+.mixrow{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:8px;padding:8px 12px;
+  background:var(--panel2);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:10px}
+.mixrow.muted{opacity:.5}
+.mixrow .mname{font-weight:600;width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mixrow canvas{width:180px;height:34px;background:#0a0c11;border-radius:6px}
+.mixrow input[type=range]{width:90px}
+.mixrow input[type=number]{width:60px}
+.mixrow .x{padding:3px 8px;font-size:11px}
+#mixList:empty::after{content:'No audio yet — click “Add MP3 files”, drop files here, or add the studio song.';display:block;
+  color:var(--muted);font-size:12px;padding:16px;text-align:center;border:1px dashed var(--line);border-radius:10px;margin-top:8px}
+#mixDownloads{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+#mixDownloads a{color:#fff;background:#2b8a3e;padding:6px 10px;border-radius:8px;text-decoration:none;font-size:13px}
+#mixExport:disabled,#addSong:disabled{opacity:.5;cursor:wait}
+
+.tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.tab{display:flex;align-items:center;gap:6px;border-radius:10px;padding:8px 14px}
+.tab.active{background:var(--c);border-color:var(--c);color:#111;font-weight:700}
+.tab .dot{width:8px;height:8px;border-radius:50%;background:var(--c)}
+.tab.active .dot{background:#111}
+.trackbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.gridwrap{overflow-x:auto;padding-bottom:4px}
+.grid{display:grid;gap:2px;min-width:760px;user-select:none;touch-action:none}
+.rlabel{font-size:11px;color:var(--muted);display:flex;align-items:center;justify-content:flex-end;padding-right:8px;cursor:pointer;white-space:nowrap}
+.rlabel:hover{color:var(--text)}
+.rlabel.tonic{color:var(--text);font-weight:700}
+.cell{height:20px;border-radius:3px;background:var(--cell);cursor:pointer}
+.cell.alt{background:var(--cell2)}
+.cell.tonic{box-shadow:inset 0 0 0 1px rgba(255,255,255,.05)}
+.cell.on{background:var(--c);box-shadow:0 0 6px var(--c)}
+.cell.ph{outline:1px solid rgba(255,255,255,.45)}
+.cell.on.ph{filter:brightness(1.35)}
+.led{height:14px;border-radius:3px;background:#1a1e2a;font-size:9px;color:var(--muted);display:flex;align-items:center;justify-content:center}
+.led.ph{background:var(--c);color:#111}
+
+.strips{display:flex;gap:8px;justify-content:space-between;margin-top:12px}
+.strip{flex:1;background:var(--panel2);border:1px solid var(--line);border-top:3px solid var(--c);border-radius:10px;
+  padding:10px 4px;display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0}
+.sname{font-size:12px;font-weight:700;white-space:nowrap}
+.fad{display:flex;gap:6px;align-items:flex-end;height:150px}
+.meter{width:8px;height:100%;background:#0b0d12;border-radius:4px;overflow:hidden;display:flex;align-items:flex-end}
+.mfill{width:100%;height:0;background:linear-gradient(to top,#40c057 0%,#fab005 75%,#fa5252 100%);background-size:100% 150px;background-position:bottom}
+input.v{writing-mode:vertical-lr;direction:rtl;width:24px;height:150px;margin:0}
+.knob{flex-direction:column;gap:2px;font-size:10px;width:100%}
+.knob input{width:100%}
+.ms{display:flex;gap:4px}
+.ms button{padding:3px 8px;font-size:11px;font-weight:700}
+.ms .m.on{background:#e8590c;border-color:#e8590c;color:#fff}
+.ms .s.on{background:#fab005;border-color:#fab005;color:#111}
+.val{font-size:10px;color:var(--muted)}
+
+.livebar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.seg{display:flex;gap:4px}
+.seg button.active{background:var(--c);border-color:var(--c);color:#111;font-weight:700}
+#octCtl{display:flex;align-items:center;gap:6px;color:var(--muted)}
+#octCtl button{padding:3px 10px}
+.keyboard{position:relative;height:170px;user-select:none;touch-action:none}
+.wk,.bk{position:absolute;top:0;border-radius:0 0 7px 7px;cursor:pointer;display:flex;flex-direction:column;
+  justify-content:flex-end;align-items:center;padding-bottom:8px;font-size:11px;gap:3px}
+.wk{height:100%;background:linear-gradient(#f4f5f9,#d9dce6);border:1px solid #9aa0b4;color:#444;z-index:1}
+.bk{height:62%;background:linear-gradient(#2c3142,#11131a);border:1px solid #000;color:#aab;z-index:2}
+.wk.down{background:linear-gradient(#cfc4ff,var(--c));}
+.bk.down{background:var(--c);color:#111}
+.sdot{width:6px;height:6px;border-radius:50%;background:var(--c);opacity:.9}
+.pads{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+.pad{height:120px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:4px;cursor:pointer;user-select:none;font-weight:700;transition:transform .05s}
+.pad small{color:var(--muted);font-weight:400}
+.pad.hit{background:var(--c);color:#111;transform:scale(.97)}
+.pad.hit small{color:#333}
+footer{color:var(--muted);font-size:12px;text-align:center;padding:4px 0 20px}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo">♪</div>
+    <div><h1>AI Music Studio</h1><div class="sub">Drums · Bass · Piano · Guitar · Flute — compose, play &amp; mix</div></div>
+  </div>
+  <div class="transport">
+    <button id="play" class="btn primary">▶ Play</button>
+    <button id="rec" class="btn">⏺ Record mix</button>
+    <label>Export <select id="fmt"><option value="mp3">MP3 (192 kbps)</option><option value="mp3hq">MP3 (320 kbps)</option><option value="wav">WAV</option></select></label>
+    <label>BPM <input id="bpm" type="number" min="50" max="200"></label>
+    <label>Key <select id="key"></select></label>
+    <label>Scale <select id="scale"></select></label>
+    <label>Swing <input id="swing" type="range" min="0" max="0.4" step="0.01"></label>
+  </div>
+  <canvas id="viz" width="560" height="108"></canvas>
+</header>
+
+<div class="wrap">
+  <section class="card aibar">
+    <span class="badge">✨ AI Composer</span>
+    <label>Genre <select id="genre"></select></label>
+    <button id="compose" class="btn ai-btn">✨ Compose full song</button>
+    <span class="hint">Progression:</span><span id="chords" class="chords"></span>
+    <div id="downloads"></div>
+  </section>
+
+  <main>
+    <section class="card">
+      <div class="tabs" id="tabs"></div>
+      <div class="trackbar">
+        <button id="genTrack">✨ AI generate this track</button>
+        <button id="clearTrack">Clear track</button>
+        <button id="clearAll">Clear all</button>
+        <span class="hint">Click or drag to draw notes · click a row name to hear it</span>
+      </div>
+      <div class="gridwrap"><div id="grid" class="grid"></div></div>
+    </section>
+
+    <section class="card">
+      <h2>Mixer</h2>
+      <div id="strips" class="strips"></div>
+    </section>
+  </main>
+
+  <section class="card">
+    <div class="livebar">
+      <h2>Live play</h2>
+      <div id="liveSel" class="seg"></div>
+      <div id="octCtl">Octave <button id="octDn">−</button><b id="octVal"></b><button id="octUp">+</button></div>
+      <button id="recArm">● Rec into pattern</button>
+      <span class="hint" id="liveHint"></span>
+    </div>
+    <div id="keyboard" class="keyboard"></div>
+    <div id="pads" class="pads"></div>
+  </section>
+
+  <section class="card" id="mixCard">
+    <div class="livebar">
+      <h2>🎛 Mix MP3s</h2>
+      <label class="btn">➕ Add MP3 files<input id="mixFiles" type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac" multiple hidden></label>
+      <button id="addSong">🎼 Add studio song</button>
+      <label>× <input id="songLoops" type="number" min="1" max="32" value="4"> loops</label>
+      <button id="mixPreview">▶ Preview mix</button>
+      <label>Format <select id="mixFmt"><option value="mp3">MP3 (192 kbps)</option><option value="mp3hq">MP3 (320 kbps)</option><option value="wav">WAV</option></select></label>
+      <label><input id="mixNorm" type="checkbox" checked> Normalize</label>
+      <button id="mixExport" class="btn primary">⬇ Export combined</button>
+      <span class="hint" id="mixStatus"></span>
+      <div id="mixDownloads"></div>
+    </div>
+    <div class="hint">Every track plays from its <b>Start</b> time. Tracks with <b>Loop</b> turned on repeat until the longest track without Loop ends. <span id="mixTotal"></span></div>
+    <div id="mixList"></div>
+  </section>
+  <footer>Space = play / stop · Your song autosaves in this browser</footer>
+</div>
+
+<script src="lib/lame.min.js"></script>
+<script>
+/* ================= constants ================= */
+const $ = s => document.querySelector(s);
+const STEPS = 32, MROWS = 14;
+const TRACKS = [
+  {id:'drums', name:'Drums',  icon:'🥁', color:'#ff6b6b'},
+  {id:'bass',  name:'Bass',   icon:'🔊', color:'#cc5de8'},
+  {id:'piano', name:'Piano',  icon:'🎹', color:'#4dabf7'},
+  {id:'guitar',name:'Guitar', icon:'🎸', color:'#ffa94d'},
+  {id:'flute', name:'Flute',  icon:'🎵', color:'#69db7c'},
+];
+const COLOR = Object.fromEntries(TRACKS.map(t => [t.id, t.color]));
+const DRUMS = ['Kick','Snare','Clap / Rim','Closed Hat','Open Hat','Tom'];
+const DRUM_LVL = [1.3, 1.05, .85, .38, .34, .95];
+const NOTE_NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const SCALES = {
+  'major':[0,2,4,5,7,9,11], 'minor':[0,2,3,5,7,8,10], 'dorian':[0,2,3,5,7,9,10],
+  'mixolydian':[0,2,4,5,7,9,10], 'harmonic minor':[0,2,3,5,7,8,11], 'phrygian':[0,1,3,5,7,8,10]
+};
+const BASE = {bass:36, piano:60, guitar:48, flute:72};
+const LOWER = 'zsxdcvgbhnjm', UPPER = 'q2w3er5t6y7ui';
+const KEYMAP = {};
+[...LOWER].forEach((k,i) => KEYMAP[k] = i);
+[...UPPER].forEach((k,i) => KEYMAP[k] = 12 + i);
+const KEYCHAR = {};
+[...LOWER].forEach((k,i) => KEYCHAR[i] = k.toUpperCase());
+[...UPPER].forEach((k,i) => KEYCHAR[12+i] = k.toUpperCase());
+
+/* Genre "brains" for the AI composer: tempo, harmony, groove and playing style per instrument */
+const GENRES = {
+  pop:   {name:'Pop', bpm:108, swing:0, scale:'major', sev:false,
+          progs:[[0,4,5,3],[0,5,3,4],[5,3,0,4],[3,4,0,0]], piano:'block', guitar:'strum',
+          drums:{0:'x.......x.x.....',1:'....x.......x...',3:'x.x.x.x.x.x.x.x.',4:'..............x.'},
+          bass:[[0,0],[3,0],[6,7]],
+          flute:[[0,2,4,6],[0,3,4,6],[0,2,3,4],[0,4,6]]},
+  rock:  {name:'Rock', bpm:124, swing:0, scale:'mixolydian', sev:false,
+          progs:[[0,6,3,0],[0,3,6,3],[0,6,3,3]], piano:'sparse', guitar:'power',
+          drums:{0:'x.....x.x.......',1:'....x.......x...',3:'x.x.x.x.x.x.x...',4:'..............x.'},
+          bass:[[0,0],[2,0],[4,0],[6,0]],
+          flute:[[0,2,4,6],[0,4,5,6],[0,3,6]]},
+  lofi:  {name:'Lo-fi Chill', bpm:80, swing:.22, scale:'major', sev:true,
+          progs:[[1,4,0,5],[3,2,1,0],[5,1,4,0]], piano:'sevenths', guitar:'pluck',
+          drums:{0:'x......x..x.....',1:'....x.......x...',3:'x.x.x.x.x.x.x.x.'},
+          bass:[[0,0],[5,4]],
+          flute:[[0,3,6],[0,4],[0,2,6],[1,4,6]]},
+  edm:   {name:'EDM / Dance', bpm:124, swing:0, scale:'minor', sev:false,
+          progs:[[0,5,2,6],[0,6,5,6],[5,3,0,4]], piano:'stabs', guitar:'arp16',
+          drums:{0:'x...x...x...x...',2:'....x.......x...',3:'xx.xxx.xxx.xxx.x',4:'..x...x...x...x.'},
+          bass:[[2,0],[3,7],[6,0],[7,7]],
+          flute:[[0,2,4,6],[0,1,2,4,6],[0,3,4,6]]},
+  bossa: {name:'Bossa Nova', bpm:100, swing:.05, scale:'major', sev:true,
+          progs:[[1,4,0,0],[0,5,1,4],[3,2,1,4]], piano:'comp', guitar:'bossa',
+          drums:{0:'x..x....x..x....',2:'x..x..x...x.x...',3:'x.x.x.x.x.x.x.x.'},
+          bass:[[0,0],[3,4],[4,4],[7,0]],
+          flute:[[0,3,6],[0,2,4,7],[1,4,6]]},
+  ballad:{name:'Ballad', bpm:72, swing:0, scale:'major', sev:false,
+          progs:[[0,4,5,3],[0,2,3,4],[0,5,3,4]], piano:'arp', guitar:'fingerpick',
+          drums:{0:'x.........x.....',1:'........x.......',3:'x...x...x...x...'},
+          bass:[[0,0],[6,4]],
+          flute:[[0,4],[0,6],[0,2,4],[0,4,6]]},
+};
+
+/* ================= state ================= */
+const mk = r => Array.from({length:r}, () => Array(STEPS).fill(0));
+const LS = 'aiMusicStudio.v1';
+const state = {
+  bpm:108, key:0, scale:'major', genre:'pop', swing:0, prog:[0,4,5,3],
+  tab:'drums', live:'piano', oct:{bass:2, piano:4, guitar:3, flute:5}, recArm:false, master:.85,
+  mix:{
+    drums:{vol:.85,pan:0,  rev:.08,low:6,mute:false,solo:false},
+    bass:{vol:.8,  pan:0,  rev:0,  low:3,mute:false,solo:false},
+    piano:{vol:.7, pan:-.25,rev:.25,mute:false,solo:false},
+    guitar:{vol:.7,pan:.3, rev:.18,mute:false,solo:false},
+    flute:{vol:.6, pan:.1, rev:.4, mute:false,solo:false},
+  },
+  pattern:{drums:mk(6), bass:mk(MROWS), piano:mk(MROWS), guitar:mk(MROWS), flute:mk(MROWS)},
+};
+let saveT;
+function save(){ clearTimeout(saveT); saveT = setTimeout(() => {
+  const {recArm, ...rest} = state; localStorage.setItem(LS, JSON.stringify(rest)); }, 300); }
+function load(){
+  try{
+    const s = JSON.parse(localStorage.getItem(LS));
+    if (s && s.pattern && s.pattern.drums && s.pattern.drums[0].length === STEPS){
+      const defMix = state.mix, defOct = state.oct;
+      Object.assign(state, s); state.recArm = false;
+      // migrate songs saved before the Bass track / Low-boost knobs existed
+      state.mix = Object.fromEntries(TRACKS.map(t => [t.id, {...defMix[t.id], ...((s.mix || {})[t.id] || {})}]));
+      state.oct = {...defOct, ...(s.oct || {})};
+      if (!GENRES[state.genre]) state.genre = 'pop';
+      if (!state.pattern.bass) state.pattern.bass = genBass(state.genre, state.prog || [0,4,5,3]);
+      return true;
+    }
+  }catch(e){}
+  return false;
+}
+
+/* ================= music helpers ================= */
+const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+const noteName = m => NOTE_NAMES[m % 12] + (Math.floor(m / 12) - 1);
+function midiFor(id, row){
+  const sc = SCALES[state.scale], root = state.key > 5 ? state.key - 12 : state.key;
+  return BASE[id] + root + sc[row % 7] + 12 * Math.floor(row / 7);
+}
+function degreeSemis(d){ const sc = SCALES[state.scale]; return sc[d % 7] + 12 * Math.floor(d / 7); }
+function chordName(d){
+  const r = degreeSemis(d), third = degreeSemis(d+2) - r, fifth = degreeSemis(d+4) - r, sev = degreeSemis(d+6) - r;
+  let q = third === 4 ? (fifth === 8 ? 'aug' : '') : (fifth === 6 ? 'dim' : 'm');
+  if (GENRES[state.genre].sev){
+    if (q === '' ) q = sev === 11 ? 'maj7' : '7';
+    else if (q === 'm') q = sev === 10 ? 'm7' : 'm(maj7)';
+    else if (q === 'dim') q = sev === 10 ? 'm7♭5' : 'dim7';
+  }
+  return NOTE_NAMES[(state.key + r) % 12] + q;
+}
+
+/* ================= audio engine ================= */
+// `ctx` is the context the synths currently play into: normally the live one, swapped to an
+// OfflineAudioContext while the studio song is rendered for the MP3 mixer.
+let ctx, liveCtx, master, comp, limiter, analyser, reverb, recDest, noiseBuf, rendering = false;
+let channels = {};
+const curves = {};
+function driveCurve(k){ // soft tanh saturation – adds harmonics so low drums & bass are audible on small speakers
+  if (curves[k]) return curves[k];
+  const n = 2048, c = new Float32Array(n), norm = Math.tanh(k);
+  for (let i = 0; i < n; i++){ const x = i / (n - 1) * 2 - 1; c[i] = Math.tanh(k * x) / norm; }
+  return curves[k] = c;
+}
+function initAudio(){
+  if (liveCtx){ if (liveCtx.state === 'suspended') liveCtx.resume(); return; }
+  liveCtx = new (window.AudioContext || window.webkitAudioContext)();
+  buildEngine(liveCtx, true);
+}
+function buildEngine(c, live){
+  ctx = c; channels = {};
+  master = ctx.createGain();
+  comp = ctx.createDynamicsCompressor();      // gentle glue; slow attack lets drum transients punch through
+  comp.threshold.value = -12; comp.knee.value = 8; comp.ratio.value = 2.5; comp.attack.value = .02; comp.release.value = .18;
+  limiter = ctx.createDynamicsCompressor();   // safety limiter so the louder drums never clip
+  limiter.threshold.value = -1.5; limiter.knee.value = 0; limiter.ratio.value = 20; limiter.attack.value = .001; limiter.release.value = .08;
+  master.connect(comp); comp.connect(limiter);
+  if (live){
+    analyser = ctx.createAnalyser(); analyser.fftSize = 2048; analyser.smoothingTimeConstant = .8;
+    recDest = ctx.createMediaStreamDestination();
+    limiter.connect(analyser); analyser.connect(ctx.destination); analyser.connect(recDest);
+  } else limiter.connect(ctx.destination);
+
+  // generated hall reverb
+  reverb = ctx.createConvolver();
+  const len = ctx.sampleRate * 2.6, imp = ctx.createBuffer(2, len, ctx.sampleRate);
+  for (let c = 0; c < 2; c++){ const d = imp.getChannelData(c);
+    for (let i = 0; i < len; i++) d[i] = (Math.random()*2-1) * Math.pow(1 - i/len, 2.8); }
+  reverb.buffer = imp;
+  const revRet = ctx.createGain(); revRet.gain.value = .8; reverb.connect(revRet); revRet.connect(master);
+
+  noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+  const nd = noiseBuf.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random()*2-1;
+
+  for (const t of TRACKS){
+    const input = ctx.createGain(), vol = ctx.createGain(), pan = ctx.createStereoPanner(),
+          send = ctx.createGain(), meter = ctx.createAnalyser();
+    meter.fftSize = 256;
+    let head = input, low = null;
+    if (t.id === 'drums' || t.id === 'bass'){
+      const sh = ctx.createWaveShaper(); sh.curve = driveCurve(t.id === 'drums' ? 1.6 : 2.2); sh.oversample = '2x';
+      low = bq('lowshelf', t.id === 'drums' ? 90 : 120);         // "Low boost" knob
+      head.connect(sh); sh.connect(low); head = low;
+      if (t.id === 'drums'){                                      // drum bus: presence + punch compressor + make-up gain
+        const pres = bq('peaking', 4000, .8); pres.gain.value = 2.5;
+        const bus = ctx.createDynamicsCompressor();
+        bus.threshold.value = -16; bus.knee.value = 4; bus.ratio.value = 4; bus.attack.value = .008; bus.release.value = .12;
+        const makeup = gainN(1.9);
+        head.connect(pres); pres.connect(bus); bus.connect(makeup); head = makeup;
+      } else {
+        const lp = bq('lowpass', 4500, .7), makeup = gainN(1.2);
+        head.connect(lp); lp.connect(makeup); head = makeup;
+      }
+    }
+    head.connect(vol); vol.connect(pan); pan.connect(master); pan.connect(send); send.connect(reverb); pan.connect(meter);
+    channels[t.id] = {input, vol, pan, send, meter, low, buf:new Float32Array(256), level:0};
+  }
+  applyMixer();
+}
+function applyMixer(){
+  if (!ctx) return;
+  const anySolo = TRACKS.some(t => state.mix[t.id].solo), now = ctx.currentTime, live = ctx === liveCtx;
+  const setP = (p, v) => live ? p.setTargetAtTime(v, now, .02) : (p.value = v);
+  for (const t of TRACKS){
+    const m = state.mix[t.id], ch = channels[t.id], on = !m.mute && (!anySolo || m.solo);
+    setP(ch.vol.gain, on ? m.vol : 0);
+    setP(ch.pan.pan, m.pan);
+    setP(ch.send.gain, m.rev);
+    if (ch.low) setP(ch.low.gain, m.low || 0);
+  }
+  setP(master.gain, state.master);
+}
+const gainN = v => { const g = ctx.createGain(); g.gain.value = v; return g; };
+const bq = (type, f, Q = 1) => { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = Q; return b; };
+const osc = (type, f) => { const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; return o; };
+function envG(t, peak, decay){ const g = ctx.createGain(); g.gain.setValueAtTime(peak, t); g.gain.exponentialRampToValueAtTime(.0008, t + decay); return g; }
+function noiseSrc(t, dur){ const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.start(t); s.stop(t + dur); return s; }
+function mkHandle(rel, srcs, tau){
+  return { release(t){ t = Math.max(t, ctx.currentTime); rel.gain.setTargetAtTime(0, t, tau);
+    srcs.forEach(s => { try{ s.stop(t + tau * 10); }catch(e){} }); } };
+}
+
+/* ---- Drums ---- */
+function playDrum(i, t, vel = 1){
+  const out = channels.drums.input; vel *= DRUM_LVL[i];
+  if (i === 0){ // kick: pitch-swept body + sustained sub + beater click
+    const body = osc('sine', 50), bg = ctx.createGain();
+    body.frequency.setValueAtTime(200, t); body.frequency.exponentialRampToValueAtTime(58, t + .07);
+    body.frequency.exponentialRampToValueAtTime(46, t + .45);
+    bg.gain.setValueAtTime(0, t); bg.gain.linearRampToValueAtTime(vel, t + .002);
+    bg.gain.setValueAtTime(vel, t + .03); bg.gain.exponentialRampToValueAtTime(.001, t + .6);
+    body.connect(bg).connect(out); body.start(t); body.stop(t + .65);
+    const sub = osc('sine', 44), sg = ctx.createGain();
+    sg.gain.setValueAtTime(0, t); sg.gain.linearRampToValueAtTime(vel * .55, t + .012); sg.gain.exponentialRampToValueAtTime(.001, t + .5);
+    sub.connect(sg).connect(out); sub.start(t); sub.stop(t + .55);
+    const beat = osc('triangle', 1400), btg = envG(t, vel * .35, .025);
+    beat.frequency.exponentialRampToValueAtTime(220, t + .02); beat.connect(btg).connect(out); beat.start(t); beat.stop(t + .04);
+    const c = noiseSrc(t, .02), cg = envG(t, vel * .25, .012); c.connect(bq('highpass', 3000)).connect(cg).connect(out);
+  } else if (i === 1){ // snare: two-tone shell body + bright, crisp wires
+    const b1 = osc('triangle', 200), b2 = osc('sine', 330), bg = envG(t, vel * .85, .14);
+    b1.frequency.exponentialRampToValueAtTime(150, t + .06); b2.frequency.exponentialRampToValueAtTime(250, t + .05);
+    b1.connect(bg); b2.connect(gainN(.5)).connect(bg); bg.connect(out);
+    b1.start(t); b2.start(t); b1.stop(t + .2); b2.stop(t + .2);
+    const pk = bq('peaking', 5000, .9); pk.gain.value = 4;
+    const n = noiseSrc(t, .3), ng = envG(t, vel, .22); n.connect(bq('highpass', 1200)).connect(pk).connect(ng).connect(out);
+  } else if (i === 2){ // clap / rim
+    const n = noiseSrc(t, .3), g = ctx.createGain(), v = vel * 1.6;
+    g.gain.setValueAtTime(0, t);
+    for (let k = 0; k < 3; k++){ g.gain.setValueAtTime(v, t + k*.011); g.gain.exponentialRampToValueAtTime(v*.15, t + k*.011 + .009); }
+    g.gain.setValueAtTime(v, t + .034); g.gain.exponentialRampToValueAtTime(.0008, t + .22);
+    n.connect(bq('bandpass', 1300, 1.2)).connect(g).connect(out);
+  } else if (i === 3 || i === 4){ // hats
+    const d = i === 3 ? .05 : .32, n = noiseSrc(t, d + .05), g = envG(t, vel, d), pk = bq('peaking', 10000, 1); pk.gain.value = 3;
+    n.connect(bq('highpass', 7500)).connect(pk).connect(g).connect(out);
+  } else { // tom: deeper sweep + stick attack
+    const o = osc('sine', 210), g = envG(t, vel, .42);
+    o.frequency.exponentialRampToValueAtTime(95, t + .3); o.connect(g).connect(out); o.start(t); o.stop(t + .45);
+    const n = noiseSrc(t, .05), ng = envG(t, vel * .3, .04); n.connect(bq('lowpass', 1500)).connect(ng).connect(out);
+  }
+}
+
+/* ---- Bass: sine sub + filtered saw "pluck" ---- */
+function playBass(midi, t, vel = .8){
+  const f = mtof(midi), out = channels.bass.input;
+  const env = ctx.createGain(), rel = gainN(1);
+  env.gain.setValueAtTime(0, t); env.gain.linearRampToValueAtTime(.55 * vel, t + .006);
+  env.gain.setTargetAtTime(.4 * vel, t + .02, .15);
+  const sub = osc('sine', f), saw = osc('sawtooth', f), lp = bq('lowpass', f * 8, 2);
+  lp.frequency.setValueAtTime(Math.min(f * 10, 3000), t); lp.frequency.setTargetAtTime(f * 2.5, t + .01, .09);
+  saw.connect(gainN(.35)).connect(lp).connect(env); sub.connect(gainN(.9)).connect(env);
+  env.connect(rel).connect(out);
+  [sub, saw].forEach(s => { s.start(t); s.stop(t + 15); });
+  return mkHandle(rel, [sub, saw], .04);
+}
+
+/* ---- Piano: additive partials + filter envelope ---- */
+function playPiano(midi, t, vel = .8){
+  const f = mtof(midi), out = channels.piano.input;
+  const decay = Math.max(.7, 2.6 - (midi - 48) / 25);
+  const lp = bq('lowpass', Math.min(f * 9, 14000), .5);
+  lp.frequency.setValueAtTime(Math.min(f * 9, 14000), t);
+  lp.frequency.exponentialRampToValueAtTime(Math.max(f * 1.8, 400), t + decay * .7);
+  const env = ctx.createGain(), rel = gainN(1);
+  env.gain.setValueAtTime(0, t); env.gain.linearRampToValueAtTime(.3 * vel, t + .004);
+  env.gain.exponentialRampToValueAtTime(.1 * vel, t + .3); env.gain.exponentialRampToValueAtTime(.0008, t + decay);
+  const srcs = [];
+  [[1,'triangle',1],[2,'sine',.4],[3,'sine',.14],[4.02,'sine',.06],[1.003,'sine',.3]].forEach(([m, type, a]) => {
+    const o = osc(type, f * m), og = gainN(a); o.connect(og).connect(lp); o.start(t); o.stop(t + decay + .05); srcs.push(o);
+  });
+  const h = noiseSrc(t, .03), hg = envG(t, .04 * vel, .02); h.connect(bq('bandpass', f * 4, 2)).connect(hg).connect(rel);
+  lp.connect(env).connect(rel).connect(out);
+  return mkHandle(rel, srcs, .12);
+}
+
+/* ---- Guitar: Karplus-Strong plucked string ---- */
+const ksCache = new Map();
+function ksBuffer(midi){
+  if (ksCache.has(midi)) return ksCache.get(midi);
+  const sr = ctx.sampleRate, N = Math.floor(sr * 2.6), buf = ctx.createBuffer(1, N, sr), d = buf.getChannelData(0);
+  const D = sr / mtof(midi) - .5, Di = Math.floor(D), fr = D - Di, decay = .9965;
+  let prev = 0;
+  for (let n = 0; n < Di + 2; n++){ const x = Math.random()*2-1; prev = prev * .5 + x * .5; d[n] = prev * .7; }
+  for (let n = Di + 2; n < N; n++){
+    const a = d[n-Di] * (1-fr) + d[n-Di-1] * fr, b = d[n-Di-1] * (1-fr) + d[n-Di-2] * fr;
+    d[n] = decay * .5 * (a + b);
+  }
+  const fade = Math.floor(sr * .05); for (let i = 0; i < fade; i++) d[N-1-i] *= i / fade;
+  ksCache.set(midi, buf); return buf;
+}
+function playGuitar(midi, t, vel = .8){
+  const out = channels.guitar.input, src = ctx.createBufferSource(); src.buffer = ksBuffer(midi);
+  const rel = gainN(1);
+  src.connect(bq('lowpass', 4200, .7)).connect(bq('peaking', 220, 1)).connect(gainN(1.1 * vel)).connect(rel).connect(out);
+  src.start(t);
+  return mkHandle(rel, [src], .09);
+}
+
+/* ---- Flute: sine + breath noise + delayed vibrato ---- */
+function playFlute(midi, t, vel = .8){
+  const f = mtof(midi), out = channels.flute.input;
+  const env = ctx.createGain(), rel = gainN(1), lp = bq('lowpass', f * 4, .5);
+  env.gain.setValueAtTime(0, t); env.gain.linearRampToValueAtTime(.3 * vel, t + .07); env.gain.linearRampToValueAtTime(.24 * vel, t + .25);
+  const o = osc('sine', f), o2 = osc('triangle', f * 2), o2g = gainN(.07);
+  o.frequency.setValueAtTime(f * .985, t); o.frequency.exponentialRampToValueAtTime(f, t + .06);
+  const vib = osc('sine', 5.2), vg = ctx.createGain(), vg2 = gainN(2);
+  vg.gain.setValueAtTime(0, t); vg.gain.linearRampToValueAtTime(f * .006, t + .45);
+  vib.connect(vg); vg.connect(o.frequency); vg.connect(vg2); vg2.connect(o2.frequency);
+  const n = ctx.createBufferSource(); n.buffer = noiseBuf; n.loop = true;
+  const ng = ctx.createGain(); ng.gain.setValueAtTime(0, t); ng.gain.linearRampToValueAtTime(.5, t + .03); ng.gain.linearRampToValueAtTime(.12, t + .18);
+  o.connect(lp); o2.connect(o2g).connect(lp); n.connect(bq('bandpass', f * 2, 1.2)).connect(ng).connect(lp);
+  lp.connect(env).connect(rel).connect(out);
+  const srcs = [o, o2, vib, n]; srcs.forEach(s => { s.start(t); s.stop(t + 15); });
+  return mkHandle(rel, srcs, .07);
+}
+
+function trigger(id, x, t, vel){
+  if (id === 'drums'){ playDrum(x, t, vel); return null; }
+  return ({bass:playBass, piano:playPiano, guitar:playGuitar, flute:playFlute})[id](x, t, vel);
+}
+function preview(id, x){
+  if (rendering) return;
+  initAudio(); const t = ctx.currentTime, h = trigger(id, x, t, .75); if (h) h.release(t + .45);
+}
+
+/* ================= sequencer ================= */
+let isPlaying = false, curStep = 0, nextTime = 0, timer = null, uiQueue = [], recent = [];
+const stepDur = () => 60 / state.bpm / 4;
+function noteLen(id, row, s){
+  const g = state.pattern[id]; let n = 1;
+  while (n < 8){ const ns = (s + n) % STEPS;
+    if (id === 'flute' || id === 'bass' ? g.some(r => r[ns]) : g[row][ns]) break; n++; }
+  return n;
+}
+const REL_TAIL = {bass:.02, piano:.3, guitar:.12, flute:.01};
+function scheduleStep(s, t, ui = true){
+  const P = state.pattern, sd = stepDur(), acc = s % 4 === 0;
+  P.drums.forEach((row, r) => { if (row[s]) playDrum(r, t, (acc ? 1 : .82) * (.92 + Math.random() * .08)); });
+  for (const id of ['bass','piano','guitar','flute']){
+    const g = P[id]; let k = 0;
+    for (let r = 0; r < g.length; r++) if (g[r][s]){
+      const off = id === 'guitar' ? k * .014 : 0; k++;
+      const h = trigger(id, midiFor(id, r), t + off, id === 'bass' ? (acc ? .95 : .85) : acc ? .85 : .72);
+      h.release(t + noteLen(id, r, s) * sd + REL_TAIL[id]);
+    }
+  }
+  if (!ui) return;
+  uiQueue.push({step:s, time:t}); recent.push({step:s, time:t}); if (recent.length > 64) recent.shift();
+}
+function scheduler(){
+  while (nextTime < ctx.currentTime + .12){
+    scheduleStep(curStep, nextTime);
+    const sw = state.swing, d = stepDur();
+    nextTime += curStep % 2 === 0 ? d * (1 + sw) : d * (1 - sw);
+    curStep = (curStep + 1) % STEPS;
+  }
+}
+function togglePlay(){
+  if (rendering) return;
+  initAudio();
+  if (isPlaying){
+    isPlaying = false; clearInterval(timer); uiQueue = []; setPlayhead(-1);
+    $('#play').textContent = '▶ Play';
+    if (recorder) recorder.stop();
+  } else {
+    stopMixPreview();
+    isPlaying = true; curStep = 0; nextTime = ctx.currentTime + .06;
+    timer = setInterval(scheduler, 25); scheduler();
+    $('#play').textContent = '⏹ Stop';
+  }
+}
+function nearestStep(){
+  const now = ctx.currentTime; let best = null;
+  for (const e of recent) if (!best || Math.abs(e.time - now) < Math.abs(best.time - now)) best = e;
+  return best ? best.step : 0;
+}
+
+/* ================= AI composer ================= */
+const rnd = n => Math.floor(Math.random() * n), pick = a => a[rnd(a.length)], chance = p => Math.random() < p;
+const fit = r => { while (r > MROWS - 1) r -= 7; return r; };
+const setCell = (g, r, s) => { if (r >= 0 && r < g.length && s >= 0 && s < STEPS) g[r][s] = 1; };
+
+function genDrums(gen){
+  const g = mk(6), P = GENRES[gen].drums;
+  for (const [row, str] of Object.entries(P))
+    for (let bar = 0; bar < 2; bar++) for (let i = 0; i < 16; i++) if (str[i] === 'x') g[row][bar * 16 + i] = 1;
+  for (let s = 0; s < STEPS; s++){
+    if (s % 2 === 1 && !g[3][s] && chance(.12)) g[3][s] = 1;             // ghost hats
+    if (s % 4 === 3 && !g[0][s] && chance(.08) && s < 28) g[0][s] = 1;    // pickup kicks
+  }
+  if (chance(.75)){                                                       // fill at the end of bar 2
+    const f = pick(['snare','tom','mixed']);
+    const steps = f === 'snare' ? [[1,29],[1,30],[1,31]] : f === 'tom' ? [[5,28],[5,30],[1,31]] : [[1,28],[5,29],[5,30],[1,31]];
+    steps.forEach(([r, s]) => g[r][s] = 1);
+  }
+  return g;
+}
+function genBass(gen, prog){
+  const g = mk(MROWS), P = GENRES[gen].bass;
+  prog.forEach((d, c) => {
+    P.forEach(([pos, o]) => setCell(g, fit(d + o), c * 8 + pos));
+    if (c < prog.length - 1 && chance(.3) && !P.some(([p]) => p === 7)){        // walk-up into the next chord
+      const nx = prog[c + 1]; setCell(g, fit(nx + (nx > d ? -1 : 1)), c * 8 + 7);
+    }
+  });
+  return g;
+}
+function genPiano(gen, prog){
+  const g = mk(MROWS), st = GENRES[gen].piano;
+  prog.forEach((d, c) => {
+    const b = c * 8, tri = [d, d+2, d+4].map(fit), sev = [d, d+2, d+4, d+6].map(fit);
+    const add = (rows, pos) => rows.forEach(r => setCell(g, r, b + pos));
+    if (st === 'block'){ add([...tri, fit(d+7)], 0); add(tri, c % 2 ? 4 : 6); }
+    else if (st === 'sparse'){ add([...tri, fit(d+7)], 0); if (chance(.5)) add(tri, 6); }
+    else if (st === 'sevenths'){ add(sev, 0); add([sev[1], sev[3]], chance(.5) ? 5 : 6); }
+    else if (st === 'stabs'){ add(tri, 2); add(tri, 6); if (chance(.35)) add(tri, 7); }
+    else if (st === 'comp'){ add(sev, 0); add(sev.slice(1), 3); add(sev.slice(1), 6); }
+    else if (st === 'arp'){ [d, d+4, d+7, d+9].map(fit).forEach((r, i) => setCell(g, r, b + i * 2)); }
+  });
+  return g;
+}
+function genGuitar(gen, prog){
+  const g = mk(MROWS), st = GENRES[gen].guitar;
+  prog.forEach((d, c) => {
+    const b = c * 8, set = (rows, pos) => rows.forEach(r => setCell(g, fit(r), b + pos));
+    if (st === 'strum') [0,3,4,6].forEach(p => set(p === 0 ? [d, d+4, d+7, d+9] : [d+4, d+7, d+9], p));
+    else if (st === 'power') [0,2,4,6].forEach(p => set([d, d+4, d+7], p));
+    else if (st === 'pluck'){ set([d], 0); set([d+4], 3); set([d+9], 5); set([d+11], 6); }
+    else if (st === 'arp16') [d+7, d+9, d+11, d+9].forEach((r, i) => set([r], i * 2));
+    else if (st === 'bossa'){ set([d], 0); set([d+4], 4); set([d+9, d+11, d+13], 2); set([d+9, d+11, d+13], 5); }
+    else if (st === 'fingerpick') [d, d+4, d+7, d+9, d+11, d+9, d+7, d+4].forEach((r, i) => set([r], i));
+  });
+  return g;
+}
+function genFlute(gen, prog){
+  const g = mk(MROWS), R = GENRES[gen].flute, A = pick(R), B = pick(R), LO = 6, HI = MROWS - 1;
+  const chordTones = d => { const out = []; for (let r = LO; r <= HI; r++) if ([0,2,4].includes(((r - d) % 7 + 7) % 7)) out.push(r); return out; };
+  const nearest = (arr, x) => arr.reduce((a, b) => Math.abs(b - x) < Math.abs(a - x) ? b : a);
+  let prev = nearest(chordTones(prog[0]), 9 + rnd(3));
+  prog.forEach((d, c) => {
+    const rhythm = c % 2 ? B : A, ct = chordTones(d);                  // A-B-A-B phrase structure
+    rhythm.forEach((pos, i) => {
+      const last = c === prog.length - 1 && i === rhythm.length - 1;
+      let r;
+      if (pos % 4 === 0 || last) r = nearest(ct, prev + pick([-2,-1,0,1,2]));  // strong beat → chord tone
+      else r = prev + pick([-1,1,-1,1,-2,2,0]);                                // weak beat → step-wise motion
+      r = Math.max(LO, Math.min(HI, r)); setCell(g, r, c * 8 + pos); prev = r;
+    });
+  });
+  return g;
+}
+const GEN = {drums:(g)=>genDrums(g), bass:genBass, piano:genPiano, guitar:genGuitar, flute:genFlute};
+function compose(){
+  const G = GENRES[state.genre];
+  state.prog = pick(G.progs); state.bpm = G.bpm; state.swing = G.swing; state.scale = G.scale;
+  for (const t of TRACKS) state.pattern[t.id] = GEN[t.id](state.genre, state.prog);
+  syncControls(); renderGrid(); renderChords(); renderKeyboard(); save();
+}
+
+/* ================= UI ================= */
+let cellsByStep = [], phStep = -1;
+function syncControls(){
+  $('#bpm').value = state.bpm; $('#key').value = state.key; $('#scale').value = state.scale;
+  $('#swing').value = state.swing; $('#genre').value = state.genre;
+}
+function renderChords(){ $('#chords').innerHTML = state.prog.map(d => `<span>${chordName(d)}</span>`).join(' → '); }
+function renderTabs(){
+  const el = $('#tabs'); el.innerHTML = '';
+  for (const t of TRACKS){
+    const b = document.createElement('button'); b.className = 'tab' + (state.tab === t.id ? ' active' : '');
+    b.style.setProperty('--c', t.color); b.innerHTML = `<span class="dot"></span>${t.icon} ${t.name}`;
+    b.onclick = () => { state.tab = t.id; renderTabs(); renderGrid(); save(); };
+    el.appendChild(b);
+  }
+}
+function renderGrid(){
+  const id = state.tab, g = state.pattern[id], rows = g.length, el = $('#grid');
+  el.innerHTML = ''; el.style.setProperty('--c', COLOR[id]);
+  el.style.gridTemplateColumns = `86px repeat(${STEPS}, minmax(16px, 1fr))`;
+  cellsByStep = Array.from({length:STEPS}, () => []);
+  const div = (cls, txt = '') => { const d = document.createElement('div'); d.className = cls; d.textContent = txt; el.appendChild(d); return d; };
+  div('');
+  for (let s = 0; s < STEPS; s++) cellsByStep[s].push(div('led', s % 4 === 0 ? s / 4 + 1 : ''));
+  for (let vr = 0; vr < rows; vr++){
+    const r = rows - 1 - vr, tonic = id !== 'drums' && r % 7 === 0;
+    const lab = div('rlabel' + (tonic ? ' tonic' : ''), id === 'drums' ? DRUMS[r] : noteName(midiFor(id, r)));
+    lab.onclick = () => preview(id, id === 'drums' ? r : midiFor(id, r));
+    for (let s = 0; s < STEPS; s++){
+      const c = div('cell' + (Math.floor(s / 4) % 2 ? ' alt' : '') + (tonic ? ' tonic' : '') + (g[r][s] ? ' on' : ''));
+      c.dataset.r = r; c.dataset.s = s; cellsByStep[s].push(c);
+    }
+  }
+  if (phStep >= 0) cellsByStep[phStep].forEach(c => c.classList.add('ph'));
+}
+function setPlayhead(s){
+  if (phStep >= 0 && cellsByStep[phStep]) cellsByStep[phStep].forEach(c => c.classList.remove('ph'));
+  phStep = s;
+  if (s >= 0 && cellsByStep[s]) cellsByStep[s].forEach(c => c.classList.add('ph'));
+}
+// paint notes by click / drag
+let painting = false, paintVal = 1, lastPainted = null;
+function paintCell(c){
+  if (!c || !c.classList.contains('cell') || c === lastPainted) return;
+  lastPainted = c;
+  const id = state.tab, r = +c.dataset.r, s = +c.dataset.s;
+  state.pattern[id][r][s] = paintVal; c.classList.toggle('on', !!paintVal);
+  if (paintVal) preview(id, id === 'drums' ? r : midiFor(id, r));
+}
+$('#grid').addEventListener('pointerdown', e => {
+  const c = e.target.closest('.cell'); if (!c) return;
+  painting = true; lastPainted = null;
+  paintVal = state.pattern[state.tab][+c.dataset.r][+c.dataset.s] ? 0 : 1; paintCell(c);
+});
+$('#grid').addEventListener('pointermove', e => { if (painting) paintCell(document.elementFromPoint(e.clientX, e.clientY)); });
+addEventListener('pointerup', () => { if (painting){ painting = false; save(); } });
+
+function renderStrips(){
+  const el = $('#strips'); el.innerHTML = '';
+  for (const t of TRACKS){
+    const m = state.mix[t.id], s = document.createElement('div');
+    s.className = 'strip'; s.style.setProperty('--c', t.color);
+    s.innerHTML = `<div class="sname">${t.icon} ${t.name}</div>
+      <div class="fad"><div class="meter"><div class="mfill" id="m-${t.id}"></div></div>
+        <input class="v" type="range" min="0" max="1" step="0.01" value="${m.vol}" data-k="vol"></div>
+      <div class="val" data-v="vol">${Math.round(m.vol*100)}%</div>
+      <label class="knob">Pan <input type="range" min="-1" max="1" step="0.01" value="${m.pan}" data-k="pan"></label>
+      <label class="knob">Reverb <input type="range" min="0" max="1" step="0.01" value="${m.rev}" data-k="rev"></label>
+      ${'low' in m ? `<label class="knob">Low boost <input type="range" min="0" max="12" step="0.5" value="${m.low}" data-k="low"></label>` : ''}
+      <div class="ms"><button class="m ${m.mute?'on':''}">M</button><button class="s ${m.solo?'on':''}">S</button></div>`;
+    s.querySelectorAll('input').forEach(inp => inp.oninput = () => {
+      m[inp.dataset.k] = +inp.value;
+      if (inp.dataset.k === 'vol') s.querySelector('[data-v=vol]').textContent = Math.round(m.vol*100) + '%';
+      if (inp.dataset.k === 'pan') inp.ondblclick = () => { inp.value = 0; m.pan = 0; applyMixer(); };
+      applyMixer(); save();
+    });
+    s.querySelector('.m').onclick = e => { m.mute = !m.mute; e.target.classList.toggle('on', m.mute); applyMixer(); save(); };
+    s.querySelector('.s').onclick = e => { m.solo = !m.solo; e.target.classList.toggle('on', m.solo); applyMixer(); save(); };
+    el.appendChild(s);
+  }
+  const ms = document.createElement('div'); ms.className = 'strip'; ms.style.setProperty('--c', '#8b6cff');
+  ms.innerHTML = `<div class="sname">🎚 Master</div>
+    <div class="fad"><div class="meter"><div class="mfill" id="m-master"></div></div>
+      <input class="v" type="range" min="0" max="1" step="0.01" value="${state.master}"></div>
+    <div class="val">${Math.round(state.master*100)}%</div>`;
+  ms.querySelector('input').oninput = e => { state.master = +e.target.value; ms.querySelector('.val').textContent = Math.round(state.master*100) + '%'; applyMixer(); save(); };
+  el.appendChild(ms);
+}
+
+/* ---- live play ---- */
+let keyEls = {}, padEls = [];
+const held = new Map();
+function renderLiveSel(){
+  const el = $('#liveSel'); el.innerHTML = '';
+  for (const t of TRACKS){
+    const b = document.createElement('button'); b.style.setProperty('--c', t.color);
+    b.className = state.live === t.id ? 'active' : ''; b.textContent = `${t.icon} ${t.name}`;
+    b.onclick = () => { releaseAll(); state.live = t.id; renderLiveSel(); renderKeyboard(); save(); };
+    el.appendChild(b);
+  }
+}
+function renderKeyboard(){
+  const id = state.live, kb = $('#keyboard'), pads = $('#pads');
+  kb.style.setProperty('--c', COLOR[id]); pads.style.setProperty('--c', COLOR[id]);
+  const drums = id === 'drums';
+  kb.style.display = drums ? 'none' : 'block'; pads.style.display = drums ? 'grid' : 'none';
+  $('#octCtl').style.visibility = drums ? 'hidden' : 'visible';
+  $('#liveHint').textContent = drums ? 'Keys: Z X C V B N (or Q W E R T Y)' : 'Keys: Z–M = lower octave, Q–U = upper octave · ● dot = note in key';
+  pads.innerHTML = ''; padEls = [];
+  DRUMS.forEach((n, i) => {
+    const p = document.createElement('div'); p.className = 'pad'; p.innerHTML = `${n}<small>${'ZXCVBN'[i]}</small>`;
+    p.onpointerdown = () => liveOn('drums', i, 'p' + i); p.onpointerup = p.onpointerleave = () => liveOff('p' + i);
+    pads.appendChild(p); padEls.push(p);
+  });
+  if (drums) return;
+  kb.innerHTML = ''; keyEls = {};
+  const base = 12 * (state.oct[id] + 1); $('#octVal').textContent = 'C' + state.oct[id];
+  const isBlack = o => [1,3,6,8,10].includes(o % 12);
+  const whites = []; for (let o = 0; o <= 24; o++) if (!isBlack(o)) whites.push(o);
+  const W = 100 / whites.length, inScale = new Set(SCALES[state.scale].map(x => (x + state.key) % 12));
+  const make = (o, cls, left, width) => {
+    const midi = base + o, k = document.createElement('div');
+    k.className = cls; k.style.left = left + '%'; k.style.width = width + '%';
+    k.innerHTML = `${inScale.has(midi % 12) ? '<span class="sdot"></span>' : ''}<span>${KEYCHAR[o] || ''}</span>${o % 12 === 0 ? `<b>${noteName(midi)}</b>` : ''}`;
+    k.onpointerdown = e => { e.preventDefault(); liveOn(id, midi, 'p' + midi); };
+    k.onpointerenter = e => { if (e.buttons) liveOn(id, midi, 'p' + midi); };
+    k.onpointerup = k.onpointerleave = () => liveOff('p' + midi);
+    kb.appendChild(k); keyEls[midi] = k;
+  };
+  whites.forEach((o, i) => make(o, 'wk', i * W, W));
+  for (let o = 0; o <= 24; o++) if (isBlack(o)) make(o, 'bk', (whites.indexOf(o - 1) + 1) * W - W * .3, W * .6);
+}
+function liveOn(id, x, keyId){
+  if (rendering) return;
+  initAudio(); if (held.has(keyId)) return;
+  const h = trigger(id, x, ctx.currentTime, .9);
+  const el = id === 'drums' ? padEls[x] : keyEls[x];
+  held.set(keyId, {h, el}); if (el) el.classList.add(id === 'drums' ? 'hit' : 'down');
+  if (state.recArm && isPlaying) recordNote(id, x);
+}
+function liveOff(keyId){
+  const n = held.get(keyId); if (!n) return;
+  if (n.h) n.h.release(ctx.currentTime);
+  if (n.el) n.el.classList.remove('down', 'hit');
+  held.delete(keyId);
+}
+function releaseAll(){ [...held.keys()].forEach(liveOff); }
+function recordNote(id, x){
+  const s = nearestStep();
+  if (id === 'drums') state.pattern.drums[x][s] = 1;
+  else { const r = state.pattern[id].findIndex((_, r) => midiFor(id, r) === x); if (r < 0) return; state.pattern[id][r][s] = 1; }
+  if (state.tab === id) renderGrid(); save();
+}
+addEventListener('keydown', e => {
+  if (e.target.matches('input[type=number], select') || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.code === 'Space'){ e.preventDefault(); togglePlay(); return; }
+  if (e.repeat) return;
+  const k = e.key.toLowerCase(), id = state.live;
+  if (id === 'drums'){
+    let i = 'zxcvbn'.indexOf(k); if (i < 0) i = 'qwerty'.indexOf(k);
+    if (i >= 0) liveOn('drums', i, 'k' + k); return;
+  }
+  if (k in KEYMAP) liveOn(id, 12 * (state.oct[id] + 1) + KEYMAP[k], 'k' + k);
+});
+addEventListener('keyup', e => liveOff('k' + e.key.toLowerCase()));
+addEventListener('blur', releaseAll);
+document.addEventListener('click', e => { const b = e.target.closest('button'); if (b) b.blur(); });
+
+/* ---- record mix to WAV ---- */
+let recorder = null;
+function encodeWav(ab){
+  const nch = ab.numberOfChannels, sr = ab.sampleRate, len = ab.length, buf = new ArrayBuffer(44 + len * nch * 2), v = new DataView(buf);
+  const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  w(0,'RIFF'); v.setUint32(4, 36 + len*nch*2, true); w(8,'WAVE'); w(12,'fmt '); v.setUint32(16,16,true); v.setUint16(20,1,true);
+  v.setUint16(22,nch,true); v.setUint32(24,sr,true); v.setUint32(28,sr*nch*2,true); v.setUint16(32,nch*2,true); v.setUint16(34,16,true);
+  w(36,'data'); v.setUint32(40, len*nch*2, true);
+  const chs = [...Array(nch)].map((_, c) => ab.getChannelData(c)); let o = 44;
+  for (let i = 0; i < len; i++) for (let c = 0; c < nch; c++){ const s = Math.max(-1, Math.min(1, chs[c][i])); v.setInt16(o, s < 0 ? s * 0x8000 : s * 0x7fff, true); o += 2; }
+  return new Blob([buf], {type:'audio/wav'});
+}
+async function encodeMp3(ab, kbps, onProgress){
+  const nch = Math.min(2, ab.numberOfChannels), sr = ab.sampleRate;
+  const enc = new lamejs.Mp3Encoder(nch, sr, kbps);
+  const toI16 = f => { const o = new Int16Array(f.length); for (let i = 0; i < f.length; i++){ const s = Math.max(-1, Math.min(1, f[i])); o[i] = s < 0 ? s * 0x8000 : s * 0x7fff; } return o; };
+  const L = toI16(ab.getChannelData(0)), R = nch > 1 ? toI16(ab.getChannelData(1)) : null;
+  const parts = [], block = 1152, chunk = block * 200;
+  for (let i = 0; i < L.length; i += block){
+    const l = L.subarray(i, i + block), out = R ? enc.encodeBuffer(l, R.subarray(i, i + block)) : enc.encodeBuffer(l);
+    if (out.length) parts.push(new Uint8Array(out));
+    if (i % chunk === 0){ onProgress(i / L.length); await new Promise(r => setTimeout(r)); } // keep UI responsive
+  }
+  const end = enc.flush(); if (end.length) parts.push(new Uint8Array(end));
+  return new Blob(parts, {type:'audio/mpeg'});
+}
+function toggleRecord(){
+  if (rendering) return;
+  initAudio();
+  if (recorder){ recorder.stop(); return; }
+  const mime = ['audio/webm;codecs=opus','audio/webm','audio/ogg'].find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || '';
+  const chunks = [], started = Date.now();
+  recorder = new MediaRecorder(recDest.stream, mime ? {mimeType:mime} : undefined);
+  recorder.ondataavailable = e => e.data.size && chunks.push(e.data);
+  recorder.onstop = async () => {
+    const raw = new Blob(chunks, {type:recorder.mimeType}); recorder = null;
+    $('#rec').textContent = '⏺ Record mix'; $('#rec').classList.remove('recording');
+    const fmt = $('#fmt').value; let out = raw, ext = 'webm';
+    const status = document.createElement('span'); status.className = 'hint'; $('#downloads').prepend(status);
+    try {
+      status.textContent = 'Processing recording…';
+      const ab = await ctx.decodeAudioData(await raw.arrayBuffer());
+      if (fmt.startsWith('mp3') && window.lamejs){
+        out = await encodeMp3(ab, fmt === 'mp3hq' ? 320 : 192, p => status.textContent = `Encoding MP3… ${Math.round(p*100)}%`);
+        ext = 'mp3';
+      } else { out = encodeWav(ab); ext = 'wav'; }
+    } catch(e){ console.error(e); }
+    status.remove();
+    const secs = Math.round((Date.now() - started) / 1000), a = document.createElement('a');
+    a.href = URL.createObjectURL(out); a.download = `ai-music-${GENRES[state.genre].name.replace(/\W+/g,'-').toLowerCase()}-${Date.now()}.${ext}`;
+    a.textContent = `⬇ Download mix (${ext}, ${Math.floor(secs/60)}:${String(secs%60).padStart(2,'0')})`;
+    $('#downloads').prepend(a);
+  };
+  recorder.start();
+  $('#rec').textContent = '⏹ Stop recording'; $('#rec').classList.add('recording');
+  if (!isPlaying) togglePlay();
+}
+
+/* ================= MP3 mixer: combine uploaded files (+ the studio song) into one file ================= */
+const mixTracks = []; let mixId = 0, mixPlayback = null;
+const fmtTime = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+const setMixStatus = s => $('#mixStatus').textContent = s;
+
+function addMixBuffer(name, buffer){
+  mixTracks.push({id:++mixId, name, buffer, vol:1, pan:0, start:0, fadeIn:0, fadeOut:0, loop:false, mute:false});
+  renderMixList();
+}
+async function addMixFiles(files){
+  initAudio();
+  for (const f of files){
+    setMixStatus(`Decoding ${f.name}…`);
+    try { addMixBuffer(f.name.replace(/\.[^.]+$/, ''), await liveCtx.decodeAudioData(await f.arrayBuffer())); }
+    catch(e){ console.error(e); alert(`Could not read "${f.name}". Is it a valid audio file?`); }
+  }
+  setMixStatus('');
+}
+// The studio song (all 5 tracks with current mixer settings) rendered offline, faster than real time.
+async function renderSong(loops){
+  initAudio(); if (isPlaying) togglePlay(); releaseAll();
+  const saved = {ctx, master, comp, limiter, analyser, reverb, recDest, noiseBuf, channels};
+  const sr = liveCtx.sampleRate, sd = stepDur(), len = loops * STEPS * sd + 1.5;
+  const off = new OfflineAudioContext(2, Math.ceil(len * sr), sr);
+  rendering = true;
+  try {
+    buildEngine(off, false);
+    let t = 0;
+    for (let l = 0; l < loops; l++) for (let s = 0; s < STEPS; s++){
+      scheduleStep(s, t, false);
+      t += s % 2 === 0 ? sd * (1 + state.swing) : sd * (1 - state.swing);
+    }
+    const buf = await off.startRendering();
+    let pk = 0; for (let c = 0; c < buf.numberOfChannels; c++) for (const x of buf.getChannelData(c)) pk = Math.max(pk, Math.abs(x));
+    if (pk > .98) normalize(buf, .98);   // never hand the mixer a clipped render
+    return buf;
+  } finally {
+    ({ctx, master, comp, limiter, analyser, reverb, recDest, noiseBuf, channels} = saved);
+    rendering = false;
+  }
+}
+function mixLength(){
+  const act = mixTracks.filter(m => !m.mute), end = m => m.start + m.buffer.duration;
+  const fixed = act.filter(m => !m.loop).map(end);
+  return fixed.length ? Math.max(...fixed) : Math.max(0, ...act.map(end));
+}
+function buildMixGraph(c, out, t0){
+  const act = mixTracks.filter(m => !m.mute), total = mixLength();
+  const bus = c.createGain(); bus.gain.value = 1 / Math.sqrt(Math.max(1, act.length)); // headroom for summing
+  const lim = c.createDynamicsCompressor();
+  lim.threshold.value = -1; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = .001; lim.release.value = .1;
+  bus.connect(lim); lim.connect(out);
+  const srcs = [];
+  for (const m of act){
+    const st = t0 + m.start, end = t0 + (m.loop ? total : Math.min(total, m.start + m.buffer.duration)), len = end - st;
+    if (len <= 0) continue;
+    const s = c.createBufferSource(), g = c.createGain(), p = c.createStereoPanner();
+    s.buffer = m.buffer; s.loop = m.loop; p.pan.value = m.pan;
+    const fi = Math.min(m.fadeIn, len);
+    g.gain.setValueAtTime(fi > 0 ? 0 : m.vol, st);
+    if (fi > 0) g.gain.linearRampToValueAtTime(m.vol, st + fi);
+    if (m.fadeOut > 0){ g.gain.setValueAtTime(m.vol, Math.max(st + fi, end - m.fadeOut)); g.gain.linearRampToValueAtTime(0, end); }
+    s.connect(g).connect(p).connect(bus); s.start(st); s.stop(end); srcs.push(s);
+  }
+  return {srcs, bus, total};
+}
+function toggleMixPreview(){
+  if (mixPlayback){ stopMixPreview(); return; }
+  if (!mixTracks.some(m => !m.mute)) return setMixStatus('Add some audio first.');
+  initAudio(); if (isPlaying) togglePlay();
+  const t0 = liveCtx.currentTime + .05, g = buildMixGraph(liveCtx, analyser, t0);
+  mixPlayback = {...g, t0, timer:setTimeout(stopMixPreview, (g.total + .3) * 1000)};
+  $('#mixPreview').textContent = '⏹ Stop preview';
+}
+function stopMixPreview(){
+  if (!mixPlayback) return;
+  clearTimeout(mixPlayback.timer);
+  mixPlayback.srcs.forEach(s => { try{ s.stop(); }catch(e){} }); mixPlayback.bus.disconnect();
+  mixPlayback = null; $('#mixPreview').textContent = '▶ Preview mix'; setMixStatus('');
+}
+function normalize(ab, target){
+  let peak = 0;
+  for (let c = 0; c < ab.numberOfChannels; c++){ const d = ab.getChannelData(c); for (let i = 0; i < d.length; i++){ const a = Math.abs(d[i]); if (a > peak) peak = a; } }
+  if (peak < 1e-4) return;
+  const k = target / peak;
+  for (let c = 0; c < ab.numberOfChannels; c++){ const d = ab.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] *= k; }
+}
+async function exportMix(){
+  if (!mixTracks.some(m => !m.mute)) return setMixStatus('Add some audio first.');
+  stopMixPreview();
+  const sr = 44100, total = mixLength(), btn = $('#mixExport');
+  btn.disabled = true; setMixStatus('Mixing…');
+  try {
+    const off = new OfflineAudioContext(2, Math.max(1, Math.ceil(total * sr)), sr);
+    buildMixGraph(off, off.destination, 0);
+    const ab = await off.startRendering();
+    if ($('#mixNorm').checked) normalize(ab, .891);  // peak at −1 dBFS
+    const fmt = $('#mixFmt').value; let blob, ext;
+    if (fmt !== 'wav' && window.lamejs){
+      blob = await encodeMp3(ab, fmt === 'mp3hq' ? 320 : 192, p => setMixStatus(`Encoding MP3… ${Math.round(p * 100)}%`)); ext = 'mp3';
+    } else { blob = encodeWav(ab); ext = 'wav'; }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = `combined-mix-${Date.now()}.${ext}`;
+    a.textContent = `⬇ Combined ${ext.toUpperCase()} (${fmtTime(total)})`;
+    $('#mixDownloads').prepend(a); a.click();
+    setMixStatus('');
+  } catch(e){ console.error(e); setMixStatus('Export failed: ' + e.message); }
+  finally { btn.disabled = false; }
+}
+function drawWave(cv, buf){
+  const g = cv.getContext('2d'), W = cv.width, H = cv.height, chs = [...Array(buf.numberOfChannels)].map((_, i) => buf.getChannelData(i));
+  const step = Math.max(1, Math.floor(buf.length / W));
+  g.clearRect(0, 0, W, H); g.fillStyle = '#8b6cff';
+  for (let x = 0; x < W; x++){
+    let mx = 0; const s0 = x * step;
+    for (let i = s0; i < s0 + step && i < buf.length; i += 16) for (const d of chs){ const a = Math.abs(d[i]); if (a > mx) mx = a; }
+    const h = Math.max(1, mx * H); g.fillRect(x, (H - h) / 2, 1, h);
+  }
+}
+function updateMixTotal(){ $('#mixTotal').textContent = mixTracks.length ? `Combined length: ${fmtTime(mixLength())}.` : ''; }
+function renderMixList(){
+  const el = $('#mixList'); el.innerHTML = '';
+  for (const m of mixTracks){
+    const r = document.createElement('div'); r.className = 'mixrow' + (m.mute ? ' muted' : '');
+    r.innerHTML = `<div class="mname" title="${esc(m.name)}">${esc(m.name)}
+        <div class="hint">${fmtTime(m.buffer.duration)} · ${m.buffer.numberOfChannels > 1 ? 'stereo' : 'mono'}</div></div>
+      <canvas width="360" height="68"></canvas>
+      <label>Vol <input type="range" min="0" max="2" step="0.01" value="${m.vol}" data-k="vol"><span class="val">${Math.round(m.vol * 100)}%</span></label>
+      <label>Pan <input type="range" min="-1" max="1" step="0.01" value="${m.pan}" data-k="pan"></label>
+      <label>Start <input type="number" min="0" step="0.5" value="${m.start}" data-k="start">s</label>
+      <label>Fade in <input type="number" min="0" step="0.5" value="${m.fadeIn}" data-k="fadeIn">s</label>
+      <label>Fade out <input type="number" min="0" step="0.5" value="${m.fadeOut}" data-k="fadeOut">s</label>
+      <label><input type="checkbox" data-k="loop" ${m.loop ? 'checked' : ''}> Loop</label>
+      <div class="ms"><button class="m ${m.mute ? 'on' : ''}" title="Mute">M</button><button class="x" title="Remove">✕</button></div>`;
+    r.querySelectorAll('input').forEach(inp => inp.oninput = () => {
+      const k = inp.dataset.k;
+      m[k] = inp.type === 'checkbox' ? inp.checked : inp.type === 'number' ? Math.max(0, +inp.value || 0) : +inp.value;
+      if (k === 'vol') r.querySelector('.val').textContent = Math.round(m.vol * 100) + '%';
+      updateMixTotal();
+    });
+    r.querySelector('.m').onclick = () => { m.mute = !m.mute; renderMixList(); };
+    r.querySelector('.x').onclick = () => { mixTracks.splice(mixTracks.indexOf(m), 1); renderMixList(); };
+    el.appendChild(r); drawWave(r.querySelector('canvas'), m.buffer);
+  }
+  updateMixTotal();
+}
+
+/* ---- animation: playhead, meters, visualizer ---- */
+const viz = $('#viz'), vctx = viz.getContext('2d');
+let fbuf;
+function frame(){
+  requestAnimationFrame(frame);
+  if (!ctx || rendering) return;
+  if (mixPlayback){
+    const el = liveCtx.currentTime - mixPlayback.t0;
+    $('#mixStatus').textContent = `Playing ${fmtTime(Math.max(0, el))} / ${fmtTime(mixPlayback.total)}`;
+  }
+  const now = ctx.currentTime;
+  while (uiQueue.length && uiQueue[0].time <= now) setPlayhead(uiQueue.shift().step);
+  const lvl = (an, buf) => { an.getFloatTimeDomainData(buf); let p = 0; for (const x of buf) p = Math.max(p, Math.abs(x)); return p; };
+  for (const t of TRACKS){
+    const ch = channels[t.id], p = lvl(ch.meter, ch.buf);
+    ch.level = Math.max(p, ch.level * .9);
+    $('#m-' + t.id).style.height = Math.max(0, Math.min(100, (20 * Math.log10(ch.level + 1e-6) + 48) / 48 * 100)) + '%';
+  }
+  if (!fbuf) fbuf = new Uint8Array(analyser.frequencyBinCount);
+  analyser.getByteFrequencyData(fbuf);
+  const W = viz.width, H = viz.height, bars = 56; vctx.clearRect(0, 0, W, H);
+  const grad = vctx.createLinearGradient(0, 0, W, 0); grad.addColorStop(0, '#ff6b6b'); grad.addColorStop(.35, '#4dabf7'); grad.addColorStop(.7, '#ffa94d'); grad.addColorStop(1, '#69db7c');
+  vctx.fillStyle = grad; let mpeak = 0;
+  for (let i = 0; i < bars; i++){
+    const lo = Math.floor(Math.pow(fbuf.length, i / bars)), hi = Math.max(lo + 1, Math.floor(Math.pow(fbuf.length, (i + 1) / bars)));
+    let v = 0; for (let j = lo; j < hi && j < fbuf.length; j++) v = Math.max(v, fbuf[j]);
+    const h = v / 255 * H; mpeak = Math.max(mpeak, v);
+    vctx.fillRect(i * W / bars + 1, H - h, W / bars - 2, h);
+  }
+  const mp = $('#m-master'); if (mp) mp.style.height = (mpeak / 255 * 100) + '%';
+}
+
+/* ================= wire up ================= */
+function init(){
+  NOTE_NAMES.forEach((n, i) => $('#key').add(new Option(n, i)));
+  Object.keys(SCALES).forEach(s => $('#scale').add(new Option(s[0].toUpperCase() + s.slice(1), s)));
+  Object.entries(GENRES).forEach(([k, g]) => $('#genre').add(new Option(g.name, k)));
+  if (!load()) compose();
+  syncControls(); renderTabs(); renderGrid(); renderStrips(); renderLiveSel(); renderKeyboard(); renderChords();
+  $('#recArm').classList.toggle('armed', state.recArm);
+
+  $('#play').onclick = togglePlay;
+  $('#rec').onclick = toggleRecord;
+  $('#compose').onclick = () => { initAudio(); compose(); };
+  $('#genre').onchange = e => { state.genre = e.target.value; compose(); };
+  $('#bpm').onchange = e => { state.bpm = Math.max(50, Math.min(200, +e.target.value || 100)); e.target.value = state.bpm; save(); };
+  $('#key').onchange = e => { state.key = +e.target.value; renderGrid(); renderChords(); renderKeyboard(); save(); };
+  $('#scale').onchange = e => { state.scale = e.target.value; renderGrid(); renderChords(); renderKeyboard(); save(); };
+  $('#swing').oninput = e => { state.swing = +e.target.value; save(); };
+  $('#genTrack').onclick = () => { state.pattern[state.tab] = GEN[state.tab](state.genre, state.prog); renderGrid(); save(); };
+  $('#clearTrack').onclick = () => { state.pattern[state.tab] = mk(state.pattern[state.tab].length); renderGrid(); save(); };
+  $('#mixFiles').onchange = e => { addMixFiles([...e.target.files]); e.target.value = ''; };
+  $('#mixPreview').onclick = toggleMixPreview;
+  $('#mixExport').onclick = exportMix;
+  $('#addSong').onclick = async () => {
+    const loops = Math.max(1, Math.min(32, +$('#songLoops').value || 4)), b = $('#addSong');
+    b.disabled = true; setMixStatus('Rendering studio song…');
+    try { addMixBuffer(`Studio song: ${GENRES[state.genre].name} ×${loops}`, await renderSong(loops)); setMixStatus(''); }
+    catch(e){ console.error(e); setMixStatus('Render failed: ' + e.message); }
+    finally { b.disabled = false; }
+  };
+  const mc = $('#mixCard');
+  mc.addEventListener('dragover', e => { e.preventDefault(); mc.classList.add('drag'); });
+  mc.addEventListener('dragleave', e => { if (!mc.contains(e.relatedTarget)) mc.classList.remove('drag'); });
+  mc.addEventListener('drop', e => {
+    e.preventDefault(); mc.classList.remove('drag');
+    const files = [...e.dataTransfer.files].filter(f => f.type.startsWith('audio/') || /\.(mp3|wav|ogg|m4a|flac|aac)$/i.test(f.name));
+    if (files.length) addMixFiles(files);
+  });
+  $('#clearAll').onclick = () => { if (!confirm('Clear all tracks?')) return; for (const t of TRACKS) state.pattern[t.id] = mk(state.pattern[t.id].length); renderGrid(); save(); };
+  $('#recArm').onclick = () => { state.recArm = !state.recArm; $('#recArm').classList.toggle('armed', state.recArm); };
+  $('#octDn').onclick = () => { releaseAll(); state.oct[state.live] = Math.max(1, state.oct[state.live] - 1); renderKeyboard(); save(); };
+  $('#octUp').onclick = () => { releaseAll(); state.oct[state.live] = Math.min(6, state.oct[state.live] + 1); renderKeyboard(); save(); };
+  requestAnimationFrame(frame);
+}
+init();
+</script>
+</body>
+</html>
