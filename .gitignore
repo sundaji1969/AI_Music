@@ -4,3 +4,4 @@ __pycache__/
 *.backup.html
 .streamlit/secrets.toml
 .env
+website information/
