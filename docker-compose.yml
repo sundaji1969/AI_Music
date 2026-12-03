@@ -1,0 +1,13 @@
+name: aimusic
+
+services:
+  aimusic:
+    build: .
+    image: ai-music-studio
+    restart: unless-stopped
+    # Localhost only: the public reaches it through the HTTPS reverse proxy.
+    ports:
+      - "127.0.0.1:${APP_PORT:-8501}:8501"
+    # Decoded audio is held in RAM (about 20 MB per minute per track).
+    mem_limit: ${APP_MEMORY:-2g}
+    cpus: 1.0
